@@ -1,5 +1,5 @@
-import { AlertTriangle, KeyRound, ShieldCheck, X } from 'lucide-react';
-import { type FormEvent, useEffect, useRef, useState } from 'react';
+import { Delete, Lock, X } from 'lucide-react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { verifyAdminPin } from '../lib/supabase';
 
 interface AdminPinModalProps {
@@ -8,6 +8,8 @@ interface AdminPinModalProps {
   onAuthenticated: () => void;
 }
 
+const DIGIT_KEYS = ['1', '2', '3', '4', '5', '6', '7', '8', '9'] as const;
+
 export default function AdminPinModal({
   isOpen,
   onClose,
@@ -15,50 +17,112 @@ export default function AdminPinModal({
 }: AdminPinModalProps) {
   const [pin, setPin] = useState<string>('');
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
-  const inputRef = useRef<HTMLInputElement | null>(null);
+  const [isShaking, setIsShaking] = useState<boolean>(false);
+  const resetTimerRef = useRef<number | null>(null);
+
+  const clearResetTimer = useCallback(() => {
+    if (resetTimerRef.current !== null) {
+      window.clearTimeout(resetTimerRef.current);
+      resetTimerRef.current = null;
+    }
+  }, []);
 
   useEffect(() => {
     if (isOpen) {
+      clearResetTimer();
       setPin('');
       setErrorMsg(null);
-      window.setTimeout(() => {
-        inputRef.current?.focus();
-      }, 50);
+      setIsShaking(false);
     }
-  }, [isOpen]);
+    return () => {
+      clearResetTimer();
+    };
+  }, [isOpen, clearResetTimer]);
+
+  const handleDigit = useCallback(
+    (digit: string) => {
+      if (isShaking) return;
+
+      setErrorMsg(null);
+      setPin((prev) => {
+        if (prev.length >= 4) return prev;
+        const nextPin = prev + digit;
+
+        if (nextPin.length === 4) {
+          const ok = verifyAdminPin(nextPin);
+          if (ok) {
+            // Defer state transition slightly so the 4th dot visibly fills
+            window.setTimeout(() => {
+              onAuthenticated();
+            }, 60);
+          } else {
+            setIsShaking(true);
+            setErrorMsg('รหัส PIN ไม่ถูกต้อง');
+            clearResetTimer();
+            resetTimerRef.current = window.setTimeout(() => {
+              setPin('');
+              setIsShaking(false);
+              resetTimerRef.current = null;
+            }, 450);
+          }
+        }
+
+        return nextPin;
+      });
+    },
+    [isShaking, onAuthenticated, clearResetTimer],
+  );
+
+  const handleBackspace = useCallback(() => {
+    if (isShaking) return;
+    setErrorMsg(null);
+    setPin((prev) => prev.slice(0, -1));
+  }, [isShaking]);
+
+  const handleClear = useCallback(() => {
+    if (isShaking) return;
+    setErrorMsg(null);
+    setPin('');
+  }, [isShaking]);
 
   useEffect(() => {
     if (!isOpen) return;
+
     const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
+
       if (e.key === 'Escape') {
+        e.preventDefault();
         onClose();
+        return;
+      }
+
+      if (e.key >= '0' && e.key <= '9') {
+        e.preventDefault();
+        handleDigit(e.key);
+        return;
+      }
+
+      if (e.key === 'Backspace') {
+        e.preventDefault();
+        handleBackspace();
+        return;
+      }
+
+      if (e.key === 'Delete' || e.key === 'c' || e.key === 'C') {
+        e.preventDefault();
+        handleClear();
       }
     };
+
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [isOpen, onClose]);
+  }, [isOpen, onClose, handleDigit, handleBackspace, handleClear]);
 
   if (!isOpen) return null;
 
-  const handleSubmit = (e: FormEvent) => {
-    e.preventDefault();
-    setErrorMsg(null);
-
-    if (!pin.trim()) {
-      setErrorMsg('กรุณากรอกรหัส Admin PIN');
-      return;
-    }
-
-    const ok = verifyAdminPin(pin);
-    if (!ok) {
-      setErrorMsg('รหัสผู้ดูแลระบบ (Admin PIN) ไม่ถูกต้อง');
-      setPin('');
-      inputRef.current?.focus();
-      return;
-    }
-
-    onAuthenticated();
-  };
+  const keyBaseClass =
+    'h-13 rounded-2xl bg-slate-50/60 border border-slate-200/80 text-lg font-semibold text-slate-800 hover:bg-slate-100 active:scale-95 transition-all select-none flex items-center justify-center cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-slate-400';
 
   return (
     <div
@@ -69,81 +133,122 @@ export default function AdminPinModal({
         role="dialog"
         aria-modal="true"
         aria-labelledby="admin-pin-modal-title"
-        className="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-sm overflow-hidden"
+        className="bg-white rounded-3xl shadow-2xl border border-slate-100 w-full max-w-[340px] p-6"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="px-6 py-4 bg-slate-900 text-white flex items-center justify-between">
-          <div className="flex items-center gap-2.5">
-            <ShieldCheck className="w-5 h-5 text-blue-400" />
-            <h2 id="admin-pin-modal-title" className="text-base font-bold">
-              ยืนยันตัวตนผู้ดูแลระบบ
-            </h2>
+        {/* Header */}
+        <div className="flex items-start justify-between gap-3">
+          <div className="flex items-center gap-3">
+            <div className="w-11 h-11 rounded-xl bg-slate-900 text-white flex items-center justify-center shrink-0 shadow-xs">
+              <Lock className="w-5 h-5" />
+            </div>
+            <div>
+              <h2
+                id="admin-pin-modal-title"
+                className="text-base font-bold text-slate-900 leading-snug"
+              >
+                กรอกรหัส PIN 4 หลัก
+              </h2>
+              <p className="text-xs text-slate-500 mt-0.5">
+                ผู้ดูแลระบบ (Admin)
+              </p>
+            </div>
           </div>
+
           <button
             type="button"
             onClick={onClose}
             aria-label="ปิดหน้าต่าง"
-            className="p-1 rounded-lg text-slate-400 hover:text-white hover:bg-white/10 transition-colors cursor-pointer"
+            className="p-1 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition-colors cursor-pointer"
           >
             <X className="w-5 h-5" />
           </button>
         </div>
 
-        <form onSubmit={handleSubmit} className="p-6 space-y-4">
-          <p className="text-xs text-slate-500 leading-relaxed">
-            กรุณากรอกรหัส <strong className="text-slate-700">Admin PIN</strong>{' '}
-            เพื่อเข้าสู่เมนูจัดการห้องประชุม รายชื่อแผนก รายงานประวัติการจอง และตั้งค่าแจ้งเตือน
-          </p>
+        {/* 4-Digit PIN Indicator Boxes */}
+        <div className="my-7">
+          <div
+            className={`grid grid-cols-4 gap-3 px-2 ${
+              isShaking ? 'animate-pin-shake' : ''
+            }`}
+          >
+            {[0, 1, 2, 3].map((idx) => {
+              const isFilled = idx < pin.length;
+              return (
+                <div
+                  key={idx}
+                  className={`h-14 rounded-2xl border flex items-center justify-center transition-colors ${
+                    isShaking
+                      ? 'bg-rose-50/80 border-rose-300'
+                      : isFilled
+                        ? 'bg-slate-50 border-slate-300'
+                        : 'bg-slate-50/70 border-slate-200'
+                  }`}
+                >
+                  <span
+                    className={`w-3 h-3 rounded-full transition-all duration-150 ${
+                      isShaking
+                        ? 'bg-rose-600 scale-110'
+                        : isFilled
+                          ? 'bg-slate-900 scale-110'
+                          : 'bg-slate-300'
+                    }`}
+                  />
+                </div>
+              );
+            })}
+          </div>
 
           {errorMsg && (
-            <div
+            <p
               role="alert"
-              className="flex items-start gap-2 p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-xs font-medium"
+              className="mt-2.5 text-center text-xs font-semibold text-rose-600"
             >
-              <AlertTriangle className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" />
-              <span>{errorMsg}</span>
-            </div>
+              {errorMsg}
+            </p>
           )}
+        </div>
 
-          <div>
-            <label
-              htmlFor="admin-pin-input"
-              className="block text-xs font-semibold text-slate-700 mb-1.5"
-            >
-              รหัส Admin PIN
-            </label>
-            <div className="relative">
-              <KeyRound className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-              <input
-                ref={inputRef}
-                id="admin-pin-input"
-                type="password"
-                inputMode="numeric"
-                maxLength={12}
-                placeholder="กรอกรหัส PIN ผู้ดูแลระบบ"
-                value={pin}
-                onChange={(e) => setPin(e.target.value)}
-                className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-300 bg-white text-sm font-mono tracking-widest text-slate-900 placeholder:font-sans placeholder:tracking-normal placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-              />
-            </div>
-          </div>
-
-          <div className="pt-2 flex items-center justify-end gap-2">
+        {/* 3x4 Numeric Keypad */}
+        <div className="grid grid-cols-3 gap-2.5">
+          {DIGIT_KEYS.map((digit) => (
             <button
+              key={digit}
               type="button"
-              onClick={onClose}
-              className="px-4 py-2 rounded-xl border border-slate-300 bg-white text-slate-700 hover:bg-slate-50 text-sm font-medium transition-colors cursor-pointer"
+              onClick={() => handleDigit(digit)}
+              className={keyBaseClass}
             >
-              ยกเลิก
+              {digit}
             </button>
-            <button
-              type="submit"
-              className="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-sm font-semibold shadow-xs transition-colors cursor-pointer"
-            >
-              เข้าสู่ระบบผู้ดูแล
-            </button>
-          </div>
-        </form>
+          ))}
+
+          {/* Bottom Row: Clear | 0 | Backspace */}
+          <button
+            type="button"
+            onClick={handleClear}
+            className={`${keyBaseClass} !text-xs !font-medium !text-slate-500 hover:!text-slate-700`}
+          >
+            ล้างค่า
+          </button>
+
+          <button
+            type="button"
+            onClick={() => handleDigit('0')}
+            className={keyBaseClass}
+          >
+            0
+          </button>
+
+          <button
+            type="button"
+            onClick={handleBackspace}
+            aria-label="ลบตัวเลขล่าสุด"
+            title="ลบตัวเลขล่าสุด"
+            className={`${keyBaseClass} !text-slate-600 hover:!text-slate-900`}
+          >
+            <Delete className="w-5 h-5" />
+          </button>
+        </div>
       </div>
     </div>
   );
