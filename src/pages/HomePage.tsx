@@ -1,17 +1,19 @@
 import { format, isSameDay } from 'date-fns';
-import { Clock, User } from 'lucide-react';
+import { Clock, Monitor, Plus, User } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Link } from 'react-router-dom';
 import AdminPanelModal from '../components/AdminPanelModal';
 import AdminPinModal from '../components/AdminPinModal';
 import BookingDetailModal from '../components/BookingDetailModal';
 import BookingModal from '../components/BookingModal';
 import Header from '../components/Header';
+import MobileRoomList from '../components/MobileRoomList';
 import TimelineGrid from '../components/TimelineGrid';
 import ToastContainer, {
   type ToastItem,
   type ToastType,
 } from '../components/ToastContainer';
-import { isTodayDate } from '../lib/dateUtils';
+import { getRoomDayAvailability, isTodayDate } from '../lib/dateUtils';
 import {
   fetchBookingsByDate,
   fetchDepartments,
@@ -152,9 +154,25 @@ export default function HomePage() {
   );
 
   const handleOpenNewBooking = () => {
-    const firstActive = activeRooms[0]?.id ?? rooms[0]?.id ?? 1;
-    setPrefillRoomId(firstActive);
-    setPrefillStartTime('09:00');
+    const now = new Date();
+    let targetRoomId = activeRooms[0]?.id ?? rooms[0]?.id ?? 1;
+    let targetSlot = '09:00';
+
+    // Prefer an active room that currently has an available slot
+    for (const r of activeRooms) {
+      const rBookings = bookings.filter(
+        (b) => b.room_id === r.id && b.status === 'confirmed',
+      );
+      const avail = getRoomDayAvailability(rBookings, selectedDate, now);
+      if (!avail.isFullyBooked) {
+        targetRoomId = r.id;
+        targetSlot = avail.nextAvailableSlot;
+        break;
+      }
+    }
+
+    setPrefillRoomId(targetRoomId);
+    setPrefillStartTime(targetSlot);
     setIsBookingModalOpen(true);
   };
 
@@ -226,6 +244,12 @@ export default function HomePage() {
     [rooms],
   );
 
+  const isAnyModalOpen =
+    isBookingModalOpen ||
+    Boolean(selectedBooking) ||
+    isAdminPinModalOpen ||
+    isAdminPanelOpen;
+
   return (
     <div className="min-h-screen bg-slate-50 flex flex-col">
       <Header
@@ -247,7 +271,7 @@ export default function HomePage() {
         bookingsCount={bookings.length}
       />
 
-      <main className="flex-1 max-w-[1600px] w-full mx-auto px-3.5 sm:px-6 py-4 sm:py-5 space-y-5">
+      <main className="flex-1 max-w-[1600px] w-full mx-auto px-3 sm:px-6 pt-3.5 pb-20 md:py-5 space-y-5">
         {errorMessage && (
           <div
             role="alert"
@@ -264,18 +288,32 @@ export default function HomePage() {
           </div>
         )}
 
-        {/* Main 6-Room Timeline Grid */}
-        <TimelineGrid
-          rooms={rooms}
-          bookings={bookings}
-          selectedDate={selectedDate}
-          isLoading={isLoading || rooms.length === 0}
-          onSelectEmptySlot={handleSelectEmptySlot}
-          onSelectBooking={(booking) => setSelectedBooking(booking)}
-        />
+        {/* MOBILE VIEW (< 768px): Stacked Vertical Room Cards */}
+        <div className="block md:hidden">
+          <MobileRoomList
+            rooms={rooms}
+            bookings={bookings}
+            selectedDate={selectedDate}
+            isLoading={isLoading || rooms.length === 0}
+            onQuickBookRoom={handleSelectEmptySlot}
+            onSelectBooking={(booking) => setSelectedBooking(booking)}
+          />
+        </div>
 
-        {/* Daily Agenda List */}
-        <section className="bg-white rounded-2xl border border-slate-200 shadow-xs p-4 sm:p-6">
+        {/* DESKTOP VIEW (md: and above): 6-Room Horizontal Timeline Grid */}
+        <div className="hidden md:block">
+          <TimelineGrid
+            rooms={rooms}
+            bookings={bookings}
+            selectedDate={selectedDate}
+            isLoading={isLoading || rooms.length === 0}
+            onSelectEmptySlot={handleSelectEmptySlot}
+            onSelectBooking={(booking) => setSelectedBooking(booking)}
+          />
+        </div>
+
+        {/* DESKTOP Daily Agenda List (hidden on mobile since MobileRoomList already shows per-room bookings) */}
+        <section className="hidden md:block bg-white rounded-2xl border border-slate-200 shadow-xs p-4 sm:p-6">
           <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
             <h2 className="text-sm sm:text-base font-bold text-slate-900">
               สรุปรายการจองประจำวัน ({bookings.length} รายการ)
@@ -362,8 +400,31 @@ export default function HomePage() {
         </section>
       </main>
 
-      <footer className="border-t border-slate-200 bg-white py-4 px-4 sm:px-6 text-center text-xs text-slate-500">
-        ระบบจองห้องประชุมออนไลน์ (TPP Meet) • รองรับ 6 ห้องประชุมแบบ Real-time
+      {/* Mobile Sticky Bottom-Right Floating Action Button (FAB) */}
+      {!isAnyModalOpen && (
+        <button
+          type="button"
+          onClick={handleOpenNewBooking}
+          disabled={activeRooms.length === 0}
+          style={{
+            bottom: 'calc(1rem + env(safe-area-inset-bottom, 0px))',
+          }}
+          className="md:hidden fixed right-4 z-30 inline-flex items-center gap-1.5 px-4 py-3 rounded-full bg-blue-600 hover:bg-blue-700 active:scale-95 text-white text-sm font-bold shadow-lg shadow-blue-600/35 transition-all cursor-pointer disabled:opacity-50"
+        >
+          <Plus className="w-4 h-4 stroke-[2.5]" />
+          <span>จองห้อง</span>
+        </button>
+      )}
+
+      <footer className="border-t border-slate-200 bg-white py-4 px-4 sm:px-6 text-center text-xs text-slate-500 flex flex-wrap items-center justify-center gap-x-3 gap-y-1.5">
+        <span>ระบบจองห้องประชุมออนไลน์ (TPP Meet) • รองรับ 6 ห้องประชุมแบบ Real-time</span>
+        <Link
+          to="/kiosk"
+          className="inline-flex items-center gap-1 text-slate-600 hover:text-blue-600 font-medium underline-offset-2 hover:underline"
+        >
+          <Monitor className="w-3.5 h-3.5" />
+          <span>โหมดจอหน้าห้อง (Kiosk)</span>
+        </Link>
       </footer>
 
       <BookingModal

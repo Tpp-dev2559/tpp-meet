@@ -2,11 +2,13 @@ import {
   Building2,
   FileBarChart2,
   LogOut,
+  Monitor,
   ShieldCheck,
   Users2,
   X,
 } from 'lucide-react';
 import { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { clearAdminSession } from '../lib/supabase';
 import type { Room } from '../types/database';
 import type { ToastType } from './ToastContainer';
@@ -92,6 +94,16 @@ export default function AdminPanelModal({
           </div>
 
           <div className="flex items-center gap-2 shrink-0">
+            <Link
+              to="/kiosk"
+              onClick={onClose}
+              title="เปิดโหมดจอหน้าห้อง (Kiosk)"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-semibold text-slate-300 hover:text-white transition-colors"
+            >
+              <Monitor className="w-3.5 h-3.5" />
+              <span className="hidden sm:inline">จอหน้าห้อง (Kiosk)</span>
+            </Link>
+
             <button
               type="button"
               onClick={() => {

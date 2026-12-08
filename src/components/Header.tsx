@@ -9,8 +9,10 @@ import {
   RefreshCw,
   Settings,
 } from 'lucide-react';
+import { useRef } from 'react';
 import { Link } from 'react-router-dom';
 import {
+  formatThaiMobileCompactDate,
   formatThaiProminentDate,
   isTodayDate,
   parseDateInputValue,
@@ -49,63 +51,75 @@ export default function Header({
 }: HeaderProps) {
   const isToday = isTodayDate(selectedDate);
   const maintenanceCount = Math.max(0, totalRoomsCount - activeRoomsCount);
+  const mobileDateInputRef = useRef<HTMLInputElement | null>(null);
 
   return (
     <header className="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-xs">
       {!isSupabaseConfigured && (
-        <div className="bg-amber-50 border-b border-amber-200 px-4 py-1.5 text-xs text-amber-900 flex flex-wrap items-center justify-center gap-2 text-center">
-          <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-amber-200 text-amber-900">
+        <div className="bg-amber-50 border-b border-amber-200 px-3 py-1 text-[11px] sm:text-xs text-amber-900 flex flex-wrap items-center justify-center gap-1.5 text-center">
+          <span className="inline-flex items-center px-1.5 py-0.5 rounded-full text-[10px] font-semibold bg-amber-200 text-amber-900">
             Demo Mode
           </span>
-          <span>
+          <span className="hidden sm:inline">
             ยังไม่ได้ตั้งค่า{' '}
             <code className="font-mono font-semibold">VITE_SUPABASE_URL</code>{' '}
             และ{' '}
             <code className="font-mono font-semibold">
               VITE_SUPABASE_ANON_KEY
             </code>{' '}
-            (PIN ตัวอย่าง: <code className="font-mono font-semibold">1234</code>{' '}
-            / Admin PIN: <code className="font-mono font-semibold">9999</code>)
+            (PIN: <code className="font-mono font-semibold">1234</code> / Admin:{' '}
+            <code className="font-mono font-semibold">9999</code>)
+          </span>
+          <span className="sm:hidden">
+            ข้อมูลจำลอง (PIN:{' '}
+            <code className="font-mono font-semibold">1234</code> / Admin:{' '}
+            <code className="font-mono font-semibold">9999</code>)
           </span>
         </div>
       )}
 
-      <div className="max-w-[1600px] mx-auto px-3.5 sm:px-6 py-3">
-        {/* Top Row: Brand + Quick Actions */}
-        <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
-          <div className="flex items-center gap-3 min-w-0">
+      <div className="max-w-[1600px] mx-auto px-3 sm:px-6 py-2.5 md:py-3">
+        {/* Top Row: Single Horizontal Row on Mobile (<768px) & Desktop */}
+        <div className="flex items-center justify-between gap-2">
+          {/* Brand Logo + Title */}
+          <div className="flex items-center gap-2 sm:gap-3 min-w-0">
             <img
               src={`${import.meta.env.BASE_URL}logo.png`}
               alt="TPP Meet Logo"
-              className="h-10 w-auto object-contain rounded-lg shrink-0"
+              className="h-8 md:h-10 w-auto object-contain rounded-lg shrink-0"
             />
             <div className="min-w-0">
-              <h1 className="text-base sm:text-xl font-bold text-slate-900 tracking-tight truncate">
-                ระบบจองห้องประชุม (Meeting Room Booking)
+              <h1 className="text-sm sm:text-base md:text-xl font-bold text-slate-900 tracking-tight truncate">
+                <span className="md:hidden">จองห้องประชุม</span>
+                <span className="hidden md:inline">
+                  ระบบจองห้องประชุม (Meeting Room Booking)
+                </span>
               </h1>
-              <p className="text-xs text-slate-500 hidden sm:block">
+              <p className="text-xs text-slate-500 hidden md:block">
                 คลิกช่องเวลาว่างบนตารางเพื่อจองทันที หรือคลิกรายการจองเพื่อดูรายละเอียด / แก้ไข / ยกเลิก
               </p>
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
+          {/* Right Quick Actions */}
+          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
             <button
               type="button"
               onClick={onRefresh}
               disabled={isRefreshing}
               title="รีเฟรชข้อมูลล่าสุด"
               aria-label="รีเฟรชข้อมูลล่าสุด"
-              className="inline-flex items-center justify-center p-2.5 rounded-xl border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 hover:text-slate-900 transition-colors cursor-pointer disabled:opacity-50"
+              className="inline-flex items-center justify-center p-2 md:p-2.5 rounded-xl border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 hover:text-slate-900 transition-colors cursor-pointer disabled:opacity-50"
             >
               <RefreshCw
                 className={`w-4 h-4 ${isRefreshing ? 'animate-spin text-blue-600' : ''}`}
               />
             </button>
 
+            {/* Kiosk link hidden on mobile (<768px), moved to footer & Admin Panel */}
             <Link
               to="/kiosk"
-              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-slate-300 bg-white text-slate-700 hover:bg-slate-50 hover:border-slate-400 text-xs sm:text-sm font-medium transition-colors"
+              className="hidden md:inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-slate-300 bg-white text-slate-700 hover:bg-slate-50 hover:border-slate-400 text-sm font-medium transition-colors"
             >
               <Monitor className="w-4 h-4 text-slate-600 shrink-0" />
               <span>โหมดจอหน้าห้อง (Kiosk)</span>
@@ -115,10 +129,11 @@ export default function Header({
               type="button"
               onClick={onOpenNewBooking}
               disabled={activeRoomsCount === 0}
-              className="inline-flex items-center gap-1.5 px-3.5 sm:px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 active:bg-blue-800 text-white text-xs sm:text-sm font-semibold shadow-sm transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+              className="inline-flex items-center gap-1 md:gap-1.5 px-3 md:px-4 py-1.5 md:py-2 rounded-xl bg-blue-600 hover:bg-blue-700 active:bg-blue-800 text-white text-xs md:text-sm font-semibold shadow-sm transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
             >
-              <Plus className="w-4 h-4 stroke-[2.5] shrink-0" />
-              <span>จองห้องประชุม</span>
+              <Plus className="w-3.5 h-3.5 md:w-4 md:h-4 stroke-[2.5] shrink-0" />
+              <span className="md:hidden">จอง</span>
+              <span className="hidden md:inline">จองห้องประชุม</span>
             </button>
 
             {/* Compact, subtle Admin gear icon on the far right */}
@@ -127,7 +142,7 @@ export default function Header({
               onClick={onOpenAdmin}
               title="ผู้ดูแลระบบ"
               aria-label="ผู้ดูแลระบบ"
-              className="relative inline-flex items-center justify-center p-2.5 rounded-xl border border-slate-200/80 bg-white text-slate-400 hover:text-slate-700 hover:bg-slate-50 hover:border-slate-300 transition-colors cursor-pointer ml-auto sm:ml-0.5"
+              className="relative inline-flex items-center justify-center p-2 md:p-2.5 rounded-xl border border-slate-200/80 bg-white text-slate-400 hover:text-slate-700 hover:bg-slate-50 hover:border-slate-300 transition-colors cursor-pointer"
             >
               <Settings className="w-4 h-4" />
               {isAdminLoggedIn && (
@@ -140,8 +155,92 @@ export default function Header({
           </div>
         </div>
 
-        {/* Bottom Compact Toolbar: [< วันนี้ >] + Date Picker + Prominent Thai Date Badge + Inline Status Pills */}
-        <div className="mt-3 pt-2.5 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2.5">
+        {/* MOBILE Date Navigation Bar (< 768px): [< | อ. 8 ธ.ค. 69 | >] [วันนี้] [ว่าง X/Y ห้อง] */}
+        <div className="mt-2.5 pt-2 border-t border-slate-100 flex md:hidden flex-wrap items-center justify-between gap-1.5">
+          <div className="flex items-center gap-1.5">
+            {/* Stepper with Clickable Thai Date Picker Trigger in Center */}
+            <div className="inline-flex items-center rounded-xl border border-slate-200 bg-slate-50 p-0.5">
+              <button
+                type="button"
+                title="วันก่อนหน้า"
+                aria-label="วันก่อนหน้า"
+                onClick={() => onDateChange(subDays(selectedDate, 1))}
+                className="inline-flex items-center justify-center w-7 h-7 rounded-lg text-slate-700 hover:bg-white active:bg-slate-200/60 transition-colors cursor-pointer"
+              >
+                <ChevronLeft className="w-4 h-4" />
+              </button>
+
+              <div
+                onClick={() => {
+                  try {
+                    mobileDateInputRef.current?.showPicker?.();
+                  } catch {
+                    // Fallback handled by overlaid native input tap
+                  }
+                }}
+                className="relative inline-flex items-center gap-1 px-2.5 h-7 rounded-lg bg-blue-50 border border-blue-200 text-blue-800 font-bold text-xs whitespace-nowrap cursor-pointer"
+              >
+                <CalendarDays className="w-3.5 h-3.5 text-blue-600 shrink-0" />
+                <span>{formatThaiMobileCompactDate(selectedDate)}</span>
+                <input
+                  ref={mobileDateInputRef}
+                  type="date"
+                  aria-label="เลือกวันที่ต้องการดูตารางห้องประชุม"
+                  value={toDateInputValue(selectedDate)}
+                  onChange={(e) => {
+                    if (e.target.value) {
+                      onDateChange(parseDateInputValue(e.target.value));
+                    }
+                  }}
+                  className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
+                />
+              </div>
+
+              <button
+                type="button"
+                title="วันถัดไป"
+                aria-label="วันถัดไป"
+                onClick={() => onDateChange(addDays(selectedDate, 1))}
+                className="inline-flex items-center justify-center w-7 h-7 rounded-lg text-slate-700 hover:bg-white active:bg-slate-200/60 transition-colors cursor-pointer"
+              >
+                <ChevronRight className="w-4 h-4" />
+              </button>
+            </div>
+
+            {/* Today Jump Button */}
+            <button
+              type="button"
+              onClick={() => onDateChange(new Date())}
+              className={`px-2.5 h-8 rounded-xl text-xs font-semibold border transition-all cursor-pointer whitespace-nowrap ${
+                isToday
+                  ? 'bg-blue-600 text-white border-blue-600 shadow-2xs'
+                  : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'
+              }`}
+            >
+              วันนี้
+            </button>
+          </div>
+
+          {/* Mobile Compact Room Availability Badge */}
+          <span
+            title={
+              maintenanceCount > 0
+                ? `เปิดใช้งาน ${activeRoomsCount} ห้อง (ปิดปรับปรุง ${maintenanceCount} ห้อง)`
+                : 'จำนวนห้องประชุมที่ว่างในขณะนี้'
+            }
+            className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200 whitespace-nowrap ml-auto"
+          >
+            <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 shrink-0" />
+            {isLoadingStats
+              ? 'โหลด...'
+              : isToday
+                ? `ว่าง ${availableRoomsRightNow}/${activeRoomsCount} ห้อง`
+                : `เปิดใช้ ${activeRoomsCount}/${totalRoomsCount} ห้อง`}
+          </span>
+        </div>
+
+        {/* DESKTOP Date Navigation Bar (md: and above) */}
+        <div className="hidden md:flex mt-3 pt-2.5 border-t border-slate-100 flex-wrap items-center justify-between gap-2.5">
           {/* Left Group: Stepper [< วันนี้ >] & Native Date Input */}
           <div className="flex flex-wrap items-center gap-2">
             <div className="inline-flex items-center rounded-xl border border-slate-200 bg-slate-50 p-0.5">
@@ -158,7 +257,7 @@ export default function Header({
               <button
                 type="button"
                 onClick={() => onDateChange(new Date())}
-                className={`px-3 h-8 rounded-lg text-xs sm:text-sm font-semibold transition-all cursor-pointer ${
+                className={`px-3 h-8 rounded-lg text-sm font-semibold transition-all cursor-pointer ${
                   isToday
                     ? 'bg-blue-600 text-white shadow-2xs'
                     : 'text-slate-700 hover:bg-white'
@@ -189,22 +288,20 @@ export default function Header({
                     onDateChange(parseDateInputValue(e.target.value));
                   }
                 }}
-                className="pl-8 pr-2.5 h-9 rounded-xl border border-slate-200 bg-white text-slate-700 text-xs sm:text-sm font-medium focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 cursor-pointer"
+                className="pl-8 pr-2.5 h-9 rounded-xl border border-slate-200 bg-white text-slate-700 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 cursor-pointer"
               />
             </div>
           </div>
 
-          {/* Right/Center Group: Prominent Thai Date Pill + Compact Stats Pills */}
-          <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto justify-between sm:justify-end">
-            {/* Prominent Selected Thai Buddhist Date Display */}
-            <div className="inline-flex items-center gap-2 bg-blue-50 border border-blue-200 px-3.5 py-1.5 rounded-xl max-w-full">
-              <CalendarDays className="w-4 h-4 sm:w-5 sm:h-5 text-blue-600 shrink-0" />
-              <span className="text-base sm:text-lg md:text-xl font-bold text-blue-800 leading-tight truncate">
+          {/* Right Group: Prominent Thai Date Pill + Compact Stats Pills */}
+          <div className="flex flex-wrap items-center gap-2 justify-end">
+            <div className="inline-flex items-center gap-2 bg-blue-50 border border-blue-200 px-3.5 py-1.5 rounded-xl">
+              <CalendarDays className="w-5 h-5 text-blue-600 shrink-0" />
+              <span className="text-lg md:text-xl font-bold text-blue-800 leading-tight">
                 {formatThaiProminentDate(selectedDate)}
               </span>
             </div>
 
-            {/* Compact Inline Status Pills */}
             <div className="inline-flex flex-wrap items-center gap-1.5">
               <span
                 title={
