@@ -86,14 +86,16 @@ export default function TimelineGrid({
             ))}
           </div>
         </div>
-        <div className="divide-y divide-slate-100">
+        <div>
           {Array.from({ length: 6 }).map((_, idx) => (
-            <div key={idx} className="flex items-center p-4 gap-4">
-              <div className="w-40 sm:w-56 shrink-0 space-y-2">
-                <div className="h-4 w-32 sm:w-44 bg-slate-200 rounded animate-pulse" />
-                <div className="h-3 w-24 sm:w-36 bg-slate-100 rounded animate-pulse" />
+            <div key={idx} className="flex items-stretch">
+              <div className="w-[220px] md:w-[250px] shrink-0 bg-slate-900 border-b border-slate-800 p-4 space-y-2.5">
+                <div className="h-4 w-36 bg-slate-700 rounded animate-pulse" />
+                <div className="h-3 w-28 bg-slate-800 rounded animate-pulse" />
               </div>
-              <div className="flex-1 h-16 bg-slate-100/80 rounded-xl animate-pulse" />
+              <div className="flex-1 p-4 border-b border-slate-100">
+                <div className="h-16 bg-slate-100/80 rounded-xl animate-pulse" />
+              </div>
             </div>
           ))}
         </div>
@@ -141,11 +143,11 @@ export default function TimelineGrid({
 
       {/* Scrollable Timeline Container */}
       <div className="overflow-x-auto">
-        <div className="min-w-[980px] lg:min-w-[1160px]">
-          {/* Header Row: Room label column + 20 half-hour time columns */}
-          <div className="flex border-b border-slate-200 bg-slate-50">
-            <div className="w-44 sm:w-64 shrink-0 sticky left-0 z-20 bg-slate-50 border-r border-slate-200 px-3 sm:px-4 py-3 flex items-center justify-between">
-              <span className="text-[11px] sm:text-xs font-bold uppercase tracking-wider text-slate-500">
+        <div className="min-w-[1020px] lg:min-w-[1180px]">
+          {/* Header Row: Dark Slate Top-Left Cell + 20 half-hour time columns */}
+          <div className="flex">
+            <div className="w-[220px] md:w-[250px] shrink-0 sticky left-0 z-20 bg-slate-950 text-white border-b border-r border-slate-800 px-3.5 md:px-4 py-3 flex items-center justify-between">
+              <span className="text-[11px] sm:text-xs font-bold uppercase tracking-wider text-white">
                 ห้องประชุม
               </span>
               <span className="text-[11px] text-slate-400 font-medium">
@@ -153,7 +155,7 @@ export default function TimelineGrid({
               </span>
             </div>
 
-            <div className="flex-1 relative">
+            <div className="flex-1 relative bg-slate-50 border-b border-slate-200">
               <div
                 className="grid"
                 style={{
@@ -189,9 +191,10 @@ export default function TimelineGrid({
           </div>
 
           {/* Room Rows */}
-          <div className="divide-y divide-slate-200 relative">
-            {rooms.map((room) => {
+          <div className="relative">
+            {rooms.map((room, rowIndex) => {
               const isMaintenance = !room.is_active;
+              const isLastRow = rowIndex === rooms.length - 1;
               const roomBookings = bookings.filter(
                 (b) => b.room_id === room.id && b.status === 'confirmed',
               );
@@ -199,24 +202,27 @@ export default function TimelineGrid({
               return (
                 <div
                   key={room.id}
-                  className={`flex group/row transition-colors ${
+                  className={`flex items-stretch group/row transition-colors ${
                     isMaintenance
                       ? 'bg-slate-100/80'
                       : 'hover:bg-slate-50/40'
                   }`}
                 >
-                  {/* Sticky Left Column: Room Info */}
+                  {/* Sticky Dark Slate Navy Left Column: Room Info */}
                   <div
-                    className={`w-44 sm:w-64 shrink-0 sticky left-0 z-20 border-r border-slate-200 p-2.5 sm:px-4 sm:py-3.5 flex flex-col justify-center transition-colors ${
-                      isMaintenance
-                        ? 'bg-slate-100 text-slate-500'
-                        : 'bg-white group-hover/row:bg-slate-50/95'
-                    }`}
+                    style={{
+                      borderLeftColor: isMaintenance
+                        ? '#64748b'
+                        : room.color_code,
+                    }}
+                    className={`w-[220px] md:w-[250px] shrink-0 sticky left-0 z-20 bg-slate-900 group-hover/row:bg-slate-800/95 border-l-4 border-r border-r-slate-800 ${
+                      isLastRow ? '' : 'border-b border-b-slate-800'
+                    } px-3 md:px-4 py-3 flex flex-col justify-center gap-1.5 transition-colors shadow-[2px_0_8px_rgba(15,23,42,0.08)]`}
                   >
-                    <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-1 sm:gap-2">
-                      <div className="flex items-center gap-1.5 sm:gap-2 min-w-0">
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="flex items-start gap-2 min-w-0 flex-1">
                         <span
-                          className="w-2.5 h-2.5 sm:w-3 sm:h-3 rounded-full shrink-0 ring-2 sm:ring-4 ring-slate-100"
+                          className="w-2.5 h-2.5 rounded-full shrink-0 mt-1.5 ring-2 ring-white/15"
                           style={{
                             backgroundColor: isMaintenance
                               ? '#94a3b8'
@@ -224,8 +230,8 @@ export default function TimelineGrid({
                           }}
                         />
                         <h2
-                          className={`font-bold text-xs sm:text-sm truncate ${
-                            isMaintenance ? 'text-slate-500' : 'text-slate-900'
+                          className={`font-semibold text-xs sm:text-sm leading-snug line-clamp-2 break-words ${
+                            isMaintenance ? 'text-slate-400' : 'text-white'
                           }`}
                           title={room.name}
                         >
@@ -234,26 +240,26 @@ export default function TimelineGrid({
                       </div>
 
                       {isMaintenance ? (
-                        <span className="inline-flex items-center gap-1 px-1.5 sm:px-2 py-0.5 rounded-md text-[10px] sm:text-[11px] font-bold bg-amber-100 text-amber-800 border border-amber-300 shrink-0 w-fit ml-4 sm:ml-0">
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] sm:text-[11px] font-bold bg-amber-500/15 text-amber-300 border border-amber-500/40 shrink-0">
                           <Wrench className="w-2.5 h-2.5 sm:w-3 sm:h-3" />
                           ปิดปรับปรุง
                         </span>
                       ) : (
-                        <span className="inline-flex items-center gap-1 px-1.5 sm:px-2 py-0.5 rounded-md text-[10px] sm:text-[11px] font-semibold bg-slate-100 text-slate-700 shrink-0 w-fit ml-4 sm:ml-0">
-                          <Users className="w-3 h-3 text-slate-500" />
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] sm:text-[11px] font-semibold bg-slate-800 text-slate-200 border border-slate-700 shrink-0">
+                          <Users className="w-3 h-3 text-slate-400" />
                           {room.capacity} ที่นั่ง
                         </span>
                       )}
                     </div>
 
                     {isMaintenance ? (
-                      <div className="mt-1 hidden sm:flex items-center gap-1 text-[11px] font-medium text-amber-700 pl-5">
+                      <div className="flex items-center gap-1 text-[11px] font-medium text-amber-300/90 pl-4.5">
                         ปิดปรับปรุง (Maintenance)
                       </div>
                     ) : (
                       room.equipment && (
                         <div
-                          className="mt-1 hidden sm:flex items-center gap-1.5 text-xs text-slate-500 truncate pl-5"
+                          className="flex items-center gap-1.5 text-[11px] sm:text-xs text-slate-300 truncate pl-4.5"
                           title={`อุปกรณ์: ${room.equipment}`}
                         >
                           <Tv className="w-3.5 h-3.5 text-slate-400 shrink-0" />
@@ -264,10 +270,14 @@ export default function TimelineGrid({
                   </div>
 
                   {/* Right Timeline Area */}
-                  <div className="flex-1 relative h-22 sm:h-24">
+                  <div
+                    className={`flex-1 relative min-h-24 ${
+                      isLastRow ? '' : 'border-b border-slate-200'
+                    }`}
+                  >
                     {/* Interactive 30-min Background Slots */}
                     <div
-                      className="grid h-full"
+                      className="grid h-full min-h-24"
                       style={{
                         gridTemplateColumns: `repeat(${TOTAL_SLOTS}, minmax(0, 1fr))`,
                       }}
@@ -319,7 +329,9 @@ export default function TimelineGrid({
                       <div className="absolute inset-0 z-12 pointer-events-none flex items-center justify-center bg-[repeating-linear-gradient(-45deg,rgba(241,245,249,0.65),rgba(241,245,249,0.65)_12px,rgba(226,232,240,0.65)_12px,rgba(226,232,240,0.65)_24px)]">
                         <span className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-amber-50/95 border border-amber-300 text-amber-900 text-xs font-bold shadow-2xs">
                           <Wrench className="w-3.5 h-3.5 text-amber-700" />
-                          <span>ปิดปรับปรุง (Maintenance) — งดรับการจองชั่วคราว</span>
+                          <span>
+                            ปิดปรับปรุง (Maintenance) — งดรับการจองชั่วคราว
+                          </span>
                         </span>
                       </div>
                     )}

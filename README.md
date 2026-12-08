@@ -99,3 +99,5 @@ tpp-meet/
 ├── .env.example
 └── vite.config.ts                # ตั้งค่า base: '/tpp-meet/' และ Tailwind CSS v4
 ```
+## Deployment Rule
+After completing any code changes and verifying `npm run build` passes, always run `git status` and ask the user whether to commit and push (`git add . && git commit && git push origin main`) to deploy to GitHub Pages.
