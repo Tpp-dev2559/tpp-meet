@@ -83,11 +83,19 @@ export default function Header({
         <div className="flex items-center justify-between gap-2">
           {/* Brand Logo + Title */}
           <div className="flex items-center gap-2 sm:gap-3 min-w-0">
-            <img
-              src={`${import.meta.env.BASE_URL}logo.png`}
-              alt="TPP Meet Logo"
-              className="h-8 md:h-10 w-auto object-contain rounded-lg shrink-0"
-            />
+            <a
+              href="https://portal.tpppack.com/"
+              title="กลับหน้าหลัก TPP Portal"
+              aria-label="กลับหน้าหลัก TPP Portal"
+              className="shrink-0 cursor-pointer transition-opacity hover:opacity-80 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 rounded-lg"
+            >
+              <img
+                src={`${import.meta.env.BASE_URL}logo.png`}
+                alt="TPP Meet Logo"
+                title="กลับหน้าหลัก TPP Portal"
+                className="h-8 md:h-10 w-auto object-contain rounded-lg cursor-pointer"
+              />
+            </a>
             <div className="min-w-0">
               <h1 className="text-sm sm:text-base md:text-xl font-bold text-slate-900 tracking-tight truncate">
                 <span className="md:hidden">จองห้องประชุม</span>
