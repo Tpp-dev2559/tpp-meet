@@ -318,11 +318,13 @@ function normalizeBookingRow(
   row: Omit<Booking, 'rooms' | 'edit_count'> & {
     edit_count?: number | null;
     rooms?: Room | Room[] | null;
+    meet_rooms?: Room | Room[] | null;
   },
 ): Booking {
-  const joinedRoom = Array.isArray(row.rooms)
-    ? row.rooms[0]
-    : (row.rooms ?? undefined);
+  const rawJoined = row.rooms ?? row.meet_rooms;
+  const joinedRoom = Array.isArray(rawJoined)
+    ? rawJoined[0]
+    : (rawJoined ?? undefined);
   return {
     ...row,
     edit_count: typeof row.edit_count === 'number' ? row.edit_count : 0,
@@ -350,7 +352,7 @@ export async function fetchRooms(): Promise<Room[]> {
   }
 
   const { data, error } = await supabase
-    .from('rooms')
+    .from('meet_rooms')
     .select('id, name, capacity, equipment, color_code, is_active')
     .order('id', { ascending: true });
 
@@ -393,7 +395,7 @@ export async function updateRoom(
   }
 
   const { data, error } = await supabase
-    .from('rooms')
+    .from('meet_rooms')
     .update(sanitized)
     .eq('id', id)
     .select('id, name, capacity, equipment, color_code, is_active')
@@ -401,7 +403,7 @@ export async function updateRoom(
 
   if (error || !data) {
     throw new Error(
-      `บันทึกข้อมูลห้องประชุมไม่สำเร็จ: ${error?.message ?? 'ตรวจสอบ RLS Policy ของตาราง rooms (รัน migration_admin.sql)'}`,
+      `บันทึกข้อมูลห้องประชุมไม่สำเร็จ: ${error?.message ?? 'ตรวจสอบ RLS Policy ของตาราง meet_rooms'}`,
     );
   }
 
@@ -621,7 +623,7 @@ export async function fetchTelegramSettings(): Promise<TelegramSettings> {
   }
 
   const { data, error } = await supabase
-    .from('app_settings')
+    .from('meet_app_settings')
     .select('key, value')
     .in('key', ['telegram_bot_token', 'telegram_chat_id']);
 
@@ -660,13 +662,13 @@ export async function saveTelegramSettings(
   ];
 
   const { error } = await supabase
-    .from('app_settings')
+    .from('meet_app_settings')
     .upsert(rows, { onConflict: 'key' });
 
   if (error) {
     if (isMissingTableError(error.code, error.message)) {
       throw new Error(
-        'ยังไม่มีตาราง app_settings ในฐานข้อมูล กรุณารันไฟล์ supabase/migration_admin.sql ใน SQL Editor',
+        'ยังไม่มีตาราง meet_app_settings ในฐานข้อมูล กรุณาสร้างตารางใน Supabase SQL Editor',
       );
     }
     throw new Error(`บันทึกการตั้งค่า Telegram ไม่สำเร็จ: ${error.message}`);
@@ -701,9 +703,9 @@ export async function fetchBookingsByDate(date: Date): Promise<Booking[]> {
   }
 
   const { data, error } = await supabase
-    .from('bookings')
+    .from('meet_bookings')
     .select(
-      '*, rooms(id, name, capacity, equipment, color_code, is_active)',
+      '*, rooms:meet_rooms(id, name, capacity, equipment, color_code, is_active)',
     )
     .eq('status', 'confirmed')
     .lt('start_time', dayEndIso)
@@ -746,9 +748,9 @@ export async function fetchBookingHistory(
   }
 
   let query = supabase
-    .from('bookings')
+    .from('meet_bookings')
     .select(
-      '*, rooms(id, name, capacity, equipment, color_code, is_active)',
+      '*, rooms:meet_rooms(id, name, capacity, equipment, color_code, is_active)',
     )
     .order('start_time', { ascending: false });
 
@@ -841,17 +843,17 @@ export async function createBooking(
   }
 
   const { data, error } = await supabase
-    .from('bookings')
+    .from('meet_bookings')
     .insert([sanitizedPayload])
     .select(
-      '*, rooms(id, name, capacity, equipment, color_code, is_active)',
+      '*, rooms:meet_rooms(id, name, capacity, equipment, color_code, is_active)',
     )
     .single();
 
   if (error) {
     if (
       error.code === '23P01' ||
-      error.message.includes('no_overlapping_bookings')
+      error.message.includes('no_overlapping')
     ) {
       throw new Error(OVERLAP_ERROR_MESSAGE);
     }
@@ -900,9 +902,9 @@ export async function cancelBooking(
   }
 
   const { data: bookingData, error: fetchError } = await supabase
-    .from('bookings')
+    .from('meet_bookings')
     .select(
-      '*, rooms(id, name, capacity, equipment, color_code, is_active)',
+      '*, rooms:meet_rooms(id, name, capacity, equipment, color_code, is_active)',
     )
     .eq('id', id)
     .single();
@@ -924,11 +926,11 @@ export async function cancelBooking(
   }
 
   const { data: updatedData, error: updateError } = await supabase
-    .from('bookings')
+    .from('meet_bookings')
     .update({ status: 'cancelled' })
     .eq('id', id)
     .select(
-      '*, rooms(id, name, capacity, equipment, color_code, is_active)',
+      '*, rooms:meet_rooms(id, name, capacity, equipment, color_code, is_active)',
     )
     .single();
 
@@ -1037,9 +1039,9 @@ export async function updateBooking(
   }
 
   const { data: bookingData, error: fetchError } = await supabase
-    .from('bookings')
+    .from('meet_bookings')
     .select(
-      '*, rooms(id, name, capacity, equipment, color_code, is_active)',
+      '*, rooms:meet_rooms(id, name, capacity, equipment, color_code, is_active)',
     )
     .eq('id', id)
     .single();
@@ -1079,18 +1081,18 @@ export async function updateBooking(
   };
 
   const { data: updatedData, error: updateError } = await supabase
-    .from('bookings')
+    .from('meet_bookings')
     .update(updateFields)
     .eq('id', id)
     .select(
-      '*, rooms(id, name, capacity, equipment, color_code, is_active)',
+      '*, rooms:meet_rooms(id, name, capacity, equipment, color_code, is_active)',
     )
     .single();
 
   if (updateError || !updatedData) {
     if (
       updateError?.code === '23P01' ||
-      updateError?.message.includes('no_overlapping_bookings')
+      updateError?.message.includes('no_overlapping')
     ) {
       throw new Error(OVERLAP_ERROR_MESSAGE);
     }
@@ -1103,7 +1105,7 @@ export async function updateBooking(
       updateError?.message.includes('edit_count')
     ) {
       throw new Error(
-        'ฐานข้อมูลยังไม่มีคอลัมน์ edit_count กรุณารันคำสั่ง SQL: ALTER TABLE bookings ADD COLUMN IF NOT EXISTS edit_count INT NOT NULL DEFAULT 0;',
+        'ฐานข้อมูลยังไม่มีคอลัมน์ edit_count กรุณารันคำสั่ง SQL: ALTER TABLE meet_bookings ADD COLUMN IF NOT EXISTS edit_count INT NOT NULL DEFAULT 0;',
       );
     }
     throw new Error(
@@ -1147,13 +1149,24 @@ export function subscribeToBookings(onChange: () => void): () => void {
   }
 
   const realtimeChannel = supabase
-    .channel(`bookings-realtime-${Math.random().toString(36).slice(2, 9)}`)
+    .channel(`meet-bookings-realtime-${Math.random().toString(36).slice(2, 9)}`)
     .on(
       'postgres_changes',
       {
         event: '*',
         schema: 'public',
-        table: 'bookings',
+        table: 'meet_bookings',
+      },
+      () => {
+        onChange();
+      },
+    )
+    .on(
+      'postgres_changes',
+      {
+        event: '*',
+        schema: 'public',
+        table: 'meet_rooms',
       },
       () => {
         onChange();

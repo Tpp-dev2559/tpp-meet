@@ -3,5 +3,5 @@
 -- Run this in Supabase SQL Editor if edit_count does not exist yet
 -- ============================================================
 
-ALTER TABLE bookings
+ALTER TABLE meet_bookings
   ADD COLUMN IF NOT EXISTS edit_count INT NOT NULL DEFAULT 0;

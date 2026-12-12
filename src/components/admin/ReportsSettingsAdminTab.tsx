@@ -466,7 +466,7 @@ export default function ReportsSettingsAdminTab({
             <span>ตั้งค่าการแจ้งเตือน Telegram (Telegram Bot Notification)</span>
           </h3>
           <p className="text-xs text-slate-500 mt-0.5">
-            บันทึกค่าในตาราง <code className="font-mono">app_settings</code> เพื่อส่งแจ้งเตือนอัตโนมัติเมื่อมีการจองหรือยกเลิกห้องประชุม (หากเว้นว่างไว้ ระบบจะใช้ค่าจาก <code className="font-mono">.env</code> แทน)
+            บันทึกค่าในตาราง <code className="font-mono">meet_app_settings</code> เพื่อส่งแจ้งเตือนอัตโนมัติเมื่อมีการจองหรือยกเลิกห้องประชุม (หากเว้นว่างไว้ ระบบจะใช้ค่าจาก <code className="font-mono">.env</code> แทน)
           </p>
         </div>
 
